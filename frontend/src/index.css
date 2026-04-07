@@ -1,0 +1,21 @@
+:root {
+  /* Paleta de colores HogarFeliz */
+  --color-primary: #546B41;    /* Verde oliva oscuro - Para botones principales y headers */
+  --color-secondary: #99AD7A;  /* Verde claro - Para acentos y botones secundarios */
+  --color-accent: #DCCCAC;     /* Beige/Dorado - Para detalles o bordes */
+  --color-background: #FFF8EC; /* Crema muy claro - Para el fondo de la app */
+  
+  --color-text-main: #2d3748;
+  --color-white: #ffffff;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, Avenir, Helvetica, Arial, sans-serif;
+  background-color: var(--color-background);
+  color: var(--color-text-main);
+}
+
+* {
+  box-sizing: border-box;
+}

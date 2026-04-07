@@ -1,0 +1,20 @@
+[
+  {
+    "remitente": "612345001",
+    "texto": "Bro kiero acer un descuento",
+    "hora": "20:25",
+    "timestamp": "2026-04-07T20:25:07.872322",
+    "leido_por": [
+      "612345001"
+    ]
+  },
+  {
+    "remitente": "612345001",
+    "texto": "Agradecemos su interés en la propiedad. Respecto a su solicitud de descuento, el precio actual ya ha sido optimizado, reflejando fielmente el valor y las particularidades del inmueble. Estaremos encantados de conversar con usted para ofrecerle una visión más profunda de sus atributos y resolver cualquier duda.",
+    "hora": "20:25",
+    "timestamp": "2026-04-07T20:25:17.633484",
+    "leido_por": [
+      "612345001"
+    ]
+  }
+]
