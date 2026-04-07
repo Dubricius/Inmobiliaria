@@ -63,7 +63,7 @@ function App() {
     switch (menuActivo) {
       case 'asistente': return <Asistente usuario={usuarioActivo} />;
       case 'agentes': return <Agentes usuario={usuarioActivo} chatAbierto={chatAbierto} setChatAbierto={setChatAbierto} />;
-      case 'pdf': return <div><h1 style={{ color: 'var(--color-primary)' }}>📄 Análisis PDF</h1></div>;
+      case 'pdf': return <AnalisisPDF />;
       case 'monetizacion': return <Monetizacion />;
       default: return <div>Página no encontrada</div>;
     }
