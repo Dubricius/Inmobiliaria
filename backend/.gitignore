@@ -1,0 +1,13 @@
+# Entornos virtuales
+venv/
+env/
+
+# Claves y secretos (¡MUY IMPORTANTE!)
+.env
+
+# Archivos temporales de Python
+__pycache__/
+
+# Bases de datos y archivos locales generados
+historiales_usuarios/
+bdd_inmobiliaria/
