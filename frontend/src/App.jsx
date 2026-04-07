@@ -6,6 +6,7 @@ import Asistente from './pages/Asistente';
 import './App.css';
 import Agentes from './pages/Agentes';
 import Monetizacion from './pages/Monetizacion';
+import AnalisisPDF from './pages/AnalisisPDF';
 
 function App() {
   const [usuarioActivo, setUsuarioActivo] = useState(null);
