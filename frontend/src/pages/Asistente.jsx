@@ -1,13 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
-import axios from 'axios'; // ¡Importamos axios para hablar con Python!
+import axios from 'axios';
 
-function Asistente({ usuario }) {
+function Asistente({ usuario, chatActivoId, setChatActivoId }) {
   const [mensaje, setMensaje] = useState('');
   const [historial, setHistorial] = useState([]);
   const [loading, setLoading] = useState(false);
   const chatEndRef = useRef(null);
 
-  // ── ESTADOS DE LOS FILTROS ──
+  // Filtros
   const [operacion, setOperacion] = useState('Alquiler');
   const [tipo, setTipo] = useState('Piso');
   const [ciudad, setCiudad] = useState('Madrid');
@@ -18,7 +18,7 @@ function Asistente({ usuario }) {
   const [metrosMax, setMetrosMax] = useState(120);
   const [precioMin, setPrecioMin] = useState(500);
   const [precioMax, setPrecioMax] = useState(1250);
-  const [modeloIA, setModeloIA] = useState('Modelo rápido'); // Puesto Gemini por defecto
+  const [modeloIA, setModeloIA] = useState('Modelo rápido'); 
 
   const datos_ubicacion = {
     "Madrid": ["Madrid - Centro", "Madrid - Arganzuela", "Madrid - Salamanca", "Madrid - Chamartin", "Madrid - Tetuán", "Melilla - Paseo"],
@@ -35,7 +35,24 @@ function Asistente({ usuario }) {
     else { setPrecioMin(40000); setPrecioMax(350000); }
   }, [operacion]);
 
-  // 💬 NUEVO: Lógica Real del Chat
+  useEffect(() => {
+    const cargarHistorialSeleccionado = async () => {
+      if (!chatActivoId) {
+        setHistorial([]);
+        return;
+      }
+      try {
+        const res = await axios.get(`http://127.0.0.1:8000/api/historial/${usuario.telefono}`);
+        if (res.data[chatActivoId]) {
+          setHistorial(res.data[chatActivoId].mensajes || []);
+        }
+      } catch (error) {
+        console.error("Error al cargar historial", error);
+      }
+    };
+    cargarHistorialSeleccionado();
+  }, [chatActivoId, usuario.telefono]);
+
   const handleEnviar = async (e) => {
     e.preventDefault();
     if (!mensaje.trim()) return;
@@ -47,22 +64,27 @@ function Asistente({ usuario }) {
 
     try {
       const response = await axios.post('http://127.0.0.1:8000/api/chat', {
+        telefono: usuario.telefono,
+        chat_id: chatActivoId, 
         mensaje: mensaje,
-        historial: historial, // Le mandamos la memoria anterior
+        historial: historial,
         modelo: modeloIA,
         email: usuario.email || 'usuario@correo.com'
       });
       
       setHistorial([...nuevoHistorial, { role: 'ai', content: response.data.respuesta }]);
+      
+      if (!chatActivoId && response.data.chat_id && setChatActivoId) {
+        setChatActivoId(response.data.chat_id);
+      }
     } catch (error) {
       console.error(error);
-      setHistorial([...nuevoHistorial, { role: 'ai', content: "❌ Error de conexión con el servidor Python." }]);
+      setHistorial([...nuevoHistorial, { role: 'ai', content: "❌ Error de conexión con Python." }]);
     } finally {
       setLoading(false);
     }
   };
 
-  // 🔍 NUEVO: Lógica Real de Búsqueda
   const handleBuscar = async () => {
     setLoading(true);
     const mensajeBusqueda = `Buscando ${tipo}s en ${zona} para ${operacion} (Max: ${precioMax}€)...`;
@@ -71,6 +93,8 @@ function Asistente({ usuario }) {
 
     try {
       const response = await axios.post('http://127.0.0.1:8000/api/buscar', {
+        telefono: usuario.telefono,
+        chat_id: chatActivoId,
         operacion, tipo, zona, habitaciones, banos,
         metrosMin: Number(metrosMin), metrosMax: Number(metrosMax),
         precioMin: Number(precioMin), precioMax: Number(precioMax),
@@ -78,9 +102,13 @@ function Asistente({ usuario }) {
       });
 
       setHistorial([...nuevoHistorial, { role: 'ai', content: response.data.respuesta }]);
+      
+      if (!chatActivoId && response.data.chat_id && setChatActivoId) {
+        setChatActivoId(response.data.chat_id);
+      }
     } catch (error) {
       console.error(error);
-      setHistorial([...nuevoHistorial, { role: 'ai', content: "❌ Error al buscar inmuebles en la base de datos." }]);
+      setHistorial([...nuevoHistorial, { role: 'ai', content: "❌ Error al buscar inmuebles." }]);
     } finally {
       setLoading(false);
     }
@@ -88,14 +116,9 @@ function Asistente({ usuario }) {
 
   return (
     <div style={{ display: 'flex', gap: '2rem', height: '100%' }}>
-      {/* ── COLUMNA IZQUIERDA: CHAT ── */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '70vh' }}>
         <h2 style={{ color: 'var(--color-primary)', marginTop: 0 }}>💭 Conversación</h2>
-        
-        <div style={{ 
-          flex: 1, backgroundColor: '#f8fafc', borderRadius: '16px', padding: '1.5rem',
-          overflowY: 'auto', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '1rem'
-        }}>
+        <div style={{ flex: 1, backgroundColor: '#f8fafc', borderRadius: '16px', padding: '1.5rem', overflowY: 'auto', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {historial.length === 0 ? (
             <div style={{ textAlign: 'center', margin: 'auto', color: '#94a3b8' }}>
               <h3 style={{ color: 'var(--color-secondary)' }}>👋 ¡Bienvenido!</h3>
@@ -124,30 +147,24 @@ function Asistente({ usuario }) {
           {loading && <div style={{ color: '#94a3b8', fontStyle: 'italic' }}>El Capitán está pensando...</div>}
           <div ref={chatEndRef} />
         </div>
-
         <form onSubmit={handleEnviar} style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
           <input type="text" value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder="Escribe aquí tu pregunta..." style={{ flex: 1, padding: '1rem', borderRadius: '12px', border: '1px solid #cbd5e1', fontSize: '1rem' }} />
           <button type="submit" disabled={loading} style={{ backgroundColor: 'var(--color-primary)', color: 'white', border: 'none', borderRadius: '12px', padding: '0 1.5rem', cursor: loading ? 'not-allowed' : 'pointer', fontWeight: 'bold', fontSize: '1.2rem' }}>📤</button>
         </form>
       </div>
 
-      {/* ── COLUMNA DERECHA: FILTROS ── */}
       <div style={{ width: '320px', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <h3 style={{ color: 'var(--color-primary)', marginTop: 0 }}>🔍 Filtros de Búsqueda</h3>
-        
         <select value={operacion} onChange={e => setOperacion(e.target.value)} style={inputStyle}><option value="Alquiler">🏢 Alquiler</option><option value="Compra">🏢 Compra</option></select>
         <select value={tipo} onChange={e => setTipo(e.target.value)} style={inputStyle}><option value="Piso">🏘️ Piso</option><option value="Casa">🏘️ Casa</option></select>
         <select value={ciudad} onChange={e => setCiudad(e.target.value)} style={inputStyle}>{Object.keys(datos_ubicacion).map(c => <option key={c} value={c}>🌆 {c}</option>)}</select>
         <select value={zona} onChange={e => setZona(e.target.value)} style={inputStyle}>{datos_ubicacion[ciudad].map(z => <option key={z} value={z}>📍 {z}</option>)}</select>
-
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <div style={{ flex: 1 }}><label style={labelStyle}>🛏️ Hab.</label><select value={habitaciones} onChange={e => setHabitaciones(Number(e.target.value))} style={inputStyle}>{[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}</select></div>
           <div style={{ flex: 1 }}><label style={labelStyle}>🚿 Baños</label><select value={banos} onChange={e => setBanos(Number(e.target.value))} style={inputStyle}>{[1,2,3].map(n => <option key={n} value={n}>{n}</option>)}</select></div>
         </div>
-
         <div><label style={labelStyle}>📏 Metros m² (Mín: {metrosMin})</label><input type="range" min="40" max="250" value={metrosMin} onChange={e => setMetrosMin(e.target.value)} style={{ width: '100%' }} /></div>
         <div><label style={labelStyle}>💰 Precio € (Máx: {precioMax})</label><input type="range" min={operacion === 'Alquiler' ? 500 : 40000} max={operacion === 'Alquiler' ? 2000 : 700000} value={precioMax} onChange={e => setPrecioMax(e.target.value)} style={{ width: '100%' }} /></div>
-
         <button onClick={handleBuscar} disabled={loading} style={{ backgroundColor: 'var(--color-secondary)', color: 'white', border: 'none', padding: '1rem', borderRadius: '12px', fontWeight: 'bold', cursor: 'pointer', marginTop: '1rem' }}>🔎 Buscar Inmuebles</button>
 
         <hr style={{ borderColor: '#e2e8f0', width: '100%', margin: '1rem 0' }} />
@@ -156,7 +173,7 @@ function Asistente({ usuario }) {
           <option value="Modelo rápido">Modelo rápido (Gemini Flash)</option>
           <option value="Modelo extenso">Modelo extenso (Gemini Pro)</option>
           <option value="Modelo por defecto">Modelo por defecto (Local)</option>
-          <option value="✨ Asistente Experto (OpenAI FC)">✨ Experto (Gemini FC)</option>
+          <option value="✨ Asistente Experto (Gemini FC)">✨ Experto (Gemini FC)</option>
         </select>
       </div>
     </div>
