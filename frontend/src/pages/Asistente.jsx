@@ -153,9 +153,10 @@ function Asistente({ usuario }) {
         <hr style={{ borderColor: '#e2e8f0', width: '100%', margin: '1rem 0' }} />
         <h4 style={{ color: 'var(--color-primary)', margin: 0 }}>⚙️ Configuración IA</h4>
         <select value={modeloIA} onChange={e => setModeloIA(e.target.value)} style={inputStyle}>
-          <option value="Modelo rápido">Modelo rápido (Gemini)</option>
+          <option value="Modelo rápido">Modelo rápido (Gemini Flash)</option>
+          <option value="Modelo extenso">Modelo extenso (Gemini Pro)</option>
           <option value="Modelo por defecto">Modelo por defecto (Local)</option>
-          <option value="✨ Asistente Experto (OpenAI FC)">✨ Experto (OpenAI FC)</option>
+          <option value="✨ Asistente Experto (OpenAI FC)">✨ Experto (Gemini FC)</option>
         </select>
       </div>
     </div>

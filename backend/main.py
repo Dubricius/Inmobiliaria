@@ -115,6 +115,9 @@ def chat_asistente(req: ChatRequest):
         if req.modelo == "Modelo rápido":
             modelo = genai.GenerativeModel("gemini-2.5-flash")
             respuesta = modelo.generate_content(prompt).text
+        elif req.modelo == "Modelo extenso":
+            modelo = genai.GenerativeModel("gemini-1.5-pro")
+            respuesta = modelo.generate_content(prompt).text
         else:
             llm = OllamaLLM(model="llama3.2:1b", temperature=0.1)
             respuesta = llm.invoke(prompt)
@@ -138,9 +141,13 @@ def buscar_inmuebles(req: BuscarRequest):
         if req.modelo == "Modelo rápido":
             modelo = genai.GenerativeModel("gemini-2.5-flash")
             respuesta = modelo.generate_content(prompt).text
+        elif req.modelo == "Modelo extenso":
+            modelo = genai.GenerativeModel("gemini-1.5-pro")
+            respuesta = modelo.generate_content(prompt).text
         elif req.modelo == "✨ Asistente Experto (OpenAI FC)":
+            # Aquí llamamos a la lógica de Function Calling que montamos
             respuesta_obj = fc.client.chat.completions.create(
-                model="gpt-3.5-turbo",
+                model="gpt-3.5-turbo", # (O Gemini FC según lo que dejaras al final)
                 messages=[{"role": "system", "content": "Eres un asesor experto."}, {"role": "user", "content": prompt}]
             )
             respuesta = respuesta_obj.choices[0].message.content
