@@ -10,8 +10,8 @@ from langchain_ollama import OllamaLLM
 
 from chromadb_usuarios import UsuariosRAG
 from chromadb_inmuebles import InmueblesRAG
-import openai_fc as fc
-import mensajes_negociacion as mn  # <--- NUEVO IMPORT
+import gemini_fc as fc
+import mensajes_negociacion as mn
 import crewai_agentes as ca
 
 from fastapi import File, UploadFile
