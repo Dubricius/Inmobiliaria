@@ -1,6 +1,75 @@
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 
+// ── AQUÍ GUARDAMOS EL TEXTO DEL SCRIPT (message.txt) ──
+const codigoCrewAI = `from crewai import Agent, Task, Crew, Process, LLM
+from reportlab.lib.pagesizes import A4
+from reportlab.pdfgen import canvas
+
+manager_llm = LLM(model="gemini/gemini-2.5-pro", api_key=GEMINI_API_KEY)
+
+detector = Agent(
+    role="Detective de acuerdos",
+    goal="Leer la conversación y determinar si las partes han llegado a un acuerdo",
+    backstory="Experto en detectar consensos. Identifica si hay trato cerrado.",
+    llm=llm, allow_delegation=False,
+)
+
+extractor = Agent(
+    role="Extractor de condiciones del trato",
+    goal="Extraer todas las condiciones acordadas: precio, fecha, duración, extras",
+    backstory="Especialista en contratos. Extrae con precisión los términos pactados.",
+    llm=llm, allow_delegation=False,
+)
+
+redactor_legal = Agent(
+    role="Redactor de documentos legales",
+    goal="Elaborar el documento formal del acuerdo con las condiciones extraídas",
+    backstory="Abogado inmobiliario. Redacta documentos formales claros.",
+    llm=llm, allow_delegation=False,
+)
+
+generador_pdf = Agent(
+    role="Generador de documentos PDF",
+    goal="Convertir el documento formal en un archivo PDF descargable",
+    backstory="Especialista en generación de documentos. Produce PDFs bien estructurados.",
+    llm=llm, allow_delegation=False,
+)
+
+tarea_deteccion = Task(
+    description="¿Hay acuerdo? ¿En qué mensaje? ¿Qué puntos quedan abiertos?",
+    expected_output="ACUERDO ALCANZADO o SIN ACUERDO, con justificación.",
+    agent=detector,
+)
+
+tarea_extraccion = Task(
+    description="Extrae: precio final, fecha de entrada, duración, quién paga qué.",
+    expected_output="Lista estructurada de condiciones acordadas.",
+    agent=extractor, context=[tarea_deteccion],
+)
+
+tarea_redaccion = Task(
+    description="Redacta el documento formal del acuerdo con datos y condiciones.",
+    expected_output="Documento formal del acuerdo.",
+    agent=redactor_legal, context=[tarea_extraccion],
+)
+
+tarea_pdf = Task(
+    description="Convierte el documento en PDF. Guarda como acuerdo_final.pdf.",
+    expected_output="Archivo acuerdo_final.pdf generado.",
+    agent=generador_pdf, context=[tarea_redaccion],
+)
+
+crew = Crew(
+    agents=[detector, extractor, redactor_legal, generador_pdf],
+    tasks=[tarea_deteccion, tarea_extraccion, tarea_redaccion, tarea_pdf],
+    process=Process.hierarchical,
+    manager_llm=manager_llm,
+    verbose=True,
+)
+
+resultado = crew.kickoff(inputs={"conversacion": historial_chat})`;
+
 function Agentes({ usuario, chatAbierto, setChatAbierto }) {
   const [telefonoDestino, setTelefonoDestino] = useState('');
   const [error, setError] = useState('');
@@ -91,6 +160,23 @@ function Agentes({ usuario, chatAbierto, setChatAbierto }) {
     setCargandoIA(false);
   };
 
+  // ── NUEVA FUNCIÓN: Descargar script Python ──
+  const handleDescargarCodigo = () => {
+    // 1. Creamos un "archivo" en la memoria del navegador con el texto
+    const blob = new Blob([codigoCrewAI], { type: 'text/plain;charset=utf-8' });
+    // 2. Creamos una URL temporal para ese archivo
+    const url = URL.createObjectURL(blob);
+    // 3. Creamos un elemento <a> invisible
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = 'script_agentes_trato.py'; // Nombre del archivo a descargar
+    // 4. Simulamos el clic y limpiamos
+    document.body.appendChild(enlace);
+    enlace.click();
+    document.body.removeChild(enlace);
+    URL.revokeObjectURL(url);
+  };
+
   // ── VISTA 1: FORMULARIO DE CONEXIÓN ──
   if (!chatAbierto) {
     return (
@@ -147,7 +233,7 @@ function Agentes({ usuario, chatAbierto, setChatAbierto }) {
       </div>
 
       {/* PANEL DERECHO: HERRAMIENTAS CREWAI */}
-      <div style={{ width: '400px', background: 'white', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <div style={{ width: '450px', background: 'white', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         
         {/* Pestañas */}
         <div style={{ display: 'flex', background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
@@ -171,21 +257,47 @@ function Agentes({ usuario, chatAbierto, setChatAbierto }) {
             <div>
               <h3 style={{ color: 'var(--color-primary)', marginTop: 0 }}>Proponer Oferta</h3>
               <p style={{ fontSize: '0.9rem', color: '#666' }}>Los agentes analizarán el historial del chat para redactar una oferta estratégica.</p>
-              <input type="text" placeholder="¿Cuál es tu objetivo? Ej: Bajar 100€" value={objetivoOferta} onChange={(e)=>setObjetivoOferta(e.target.value)} style={{ width: '100%', padding: '0.8rem', borderRadius: '8px', border: '1px solid #ccc', marginBottom: '1rem' }} />
+              <input type="text" placeholder="¿Cuál es tu objetivo? Ej: Bajar 100€" value={objetivoOferta} onChange={(e)=>setObjetivoOferta(e.target.value)} style={{ width: '100%', padding: '0.8rem', borderRadius: '8px', border: '1px solid #ccc', marginBottom: '1rem', boxSizing: 'border-box' }} />
               <button onClick={handleOferta} disabled={cargandoIA} style={getBotiaStyle()}>{cargandoIA ? '🤖 Analizando mercado...' : '🚀 Generar Oferta'}</button>
             </div>
           )}
 
+          {/* ── AQUÍ ESTÁ EL NUEVO BOTÓN DE DESCARGA ── */}
           {tabActiva === 'jerarquia' && (
             <div>
               <h3 style={{ color: 'var(--color-primary)', marginTop: 0 }}>Cierre de Trato (Jerárquico)</h3>
               <p style={{ fontSize: '0.9rem', color: '#666' }}>Un Agente Manager supervisa a 3 agentes para detectar un acuerdo y generar un contrato PDF.</p>
-              <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.85rem' }}>
-                <p>👑 <b>Manager:</b> Coordina el proceso.</p>
-                <p>🔍 <b>Detective:</b> Busca el acuerdo en el chat.</p>
-                <p>📋 <b>Extractor:</b> Extrae las condiciones (precio, fechas).</p>
-                <p>📄 <b>Redactor:</b> Genera el documento PDF.</p>
+              <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
+                <p style={{ margin: '0 0 0.5rem 0' }}>👑 <b>Manager:</b> Coordina el proceso.</p>
+                <p style={{ margin: '0 0 0.5rem 0' }}>🔍 <b>Detective:</b> Busca el acuerdo en el chat.</p>
+                <p style={{ margin: '0 0 0.5rem 0' }}>📋 <b>Extractor:</b> Extrae las condiciones.</p>
+                <p style={{ margin: 0 }}>📄 <b>Redactor:</b> Genera el documento PDF.</p>
               </div>
+
+              {/* Botón de Descarga del Script */}
+              <button 
+                onClick={handleDescargarCodigo} 
+                style={{ 
+                  width: '100%', 
+                  background: '#1e293b', 
+                  color: 'white', 
+                  border: 'none', 
+                  padding: '1rem', 
+                  borderRadius: '12px', 
+                  fontWeight: 'bold', 
+                  cursor: 'pointer', 
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  gap: '8px'
+                }}
+              >
+                <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                </svg>
+                Descargar Script de Agentes (.py)
+              </button>
             </div>
           )}
 
