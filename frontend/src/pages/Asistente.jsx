@@ -7,32 +7,55 @@ function Asistente({ usuario, chatActivoId, setChatActivoId }) {
   const [loading, setLoading] = useState(false);
   const chatEndRef = useRef(null);
 
+  // ── ESTADO DE UBICACIONES DINÁMICAS ──
+  const [datosUbicacion, setDatosUbicacion] = useState({});
+
   // Filtros
   const [operacion, setOperacion] = useState('Alquiler');
   const [tipo, setTipo] = useState('Piso');
-  const [ciudad, setCiudad] = useState('Madrid');
-  const [zona, setZona] = useState('Madrid - Centro');
+  const [ciudad, setCiudad] = useState('');
+  const [zona, setZona] = useState('');
   const [habitaciones, setHabitaciones] = useState(2);
   const [banos, setBanos] = useState(1);
+  
+  // Sliders visuales
   const [metrosMin, setMetrosMin] = useState(40);
-  const [metrosMax, setMetrosMax] = useState(120);
-  const [precioMin, setPrecioMin] = useState(500);
   const [precioMax, setPrecioMax] = useState(1250);
   const [modeloIA, setModeloIA] = useState('Modelo rápido'); 
 
-  const datos_ubicacion = {
-    "Madrid": ["Madrid - Centro", "Madrid - Arganzuela", "Madrid - Salamanca", "Madrid - Chamartin", "Madrid - Tetuán", "Melilla - Paseo"],
-    "Valencia": ["Valencia - Ruzafa", "Valencia - Playa", "Valencia - Benimaclet", "Valencia - Ciutat Vella", "Valencia - Campanar"],
-    "Sevilla": ["Sevilla - Triana", "Sevilla - Nervión", "Sevilla - Macarena", "Sevilla - Los Remedios", "Sevilla - Centro"],
-    "Barcelona": ["Barcelona - Gracia", "Barcelona - Eixample", "Barcelona - Sants", "Barcelona - Les Corts", "Barcelona - Sant Marti"],
-    "Bilbao": ["Bilbao - Abando", "Bilbao - Indautxu", "Bilbao - Casco Viejo", "Bilbao - Deusto", "Bilbao - San Francisco"]
-  };
+  // 🔄 1. Cargar las ubicaciones dinámicamente desde el backend
+  useEffect(() => {
+    const fetchUbicaciones = async () => {
+      try {
+        const res = await axios.get('http://127.0.0.1:8000/api/ubicaciones');
+        if (res.data.exito && Object.keys(res.data.datos).length > 0) {
+          const ubicaciones = res.data.datos;
+          setDatosUbicacion(ubicaciones);
+          
+          // Seleccionar la primera ciudad y zona por defecto
+          const primeraCiudad = Object.keys(ubicaciones)[0];
+          setCiudad(primeraCiudad);
+          setZona(ubicaciones[primeraCiudad][0]);
+        }
+      } catch (error) {
+        console.error("Error cargando ubicaciones", error);
+      }
+    };
+    fetchUbicaciones();
+  }, []);
 
   useEffect(() => { chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [historial]);
-  useEffect(() => { setZona(datos_ubicacion[ciudad][0]); }, [ciudad]);
+  
+  // 🔄 2. Actualizar zona cuando cambia la ciudad
+  useEffect(() => { 
+    if (ciudad && datosUbicacion[ciudad]) {
+      setZona(datosUbicacion[ciudad][0]); 
+    }
+  }, [ciudad, datosUbicacion]);
+
   useEffect(() => {
-    if (operacion === 'Alquiler') { setPrecioMin(500); setPrecioMax(1250); } 
-    else { setPrecioMin(40000); setPrecioMax(350000); }
+    if (operacion === 'Alquiler') { setPrecioMax(1250); } 
+    else { setPrecioMax(350000); }
   }, [operacion]);
 
   useEffect(() => {
@@ -96,8 +119,10 @@ function Asistente({ usuario, chatActivoId, setChatActivoId }) {
         telefono: usuario.telefono,
         chat_id: chatActivoId,
         operacion, tipo, zona, habitaciones, banos,
-        metrosMin: Number(metrosMin), metrosMax: Number(metrosMax),
-        precioMin: Number(precioMin), precioMax: Number(precioMax),
+        metrosMin: Number(metrosMin), 
+        metrosMax: 10000, 
+        precioMin: 0,     
+        precioMax: Number(precioMax),
         modelo: modeloIA
       });
 
@@ -157,8 +182,21 @@ function Asistente({ usuario, chatActivoId, setChatActivoId }) {
         <h3 style={{ color: 'var(--color-primary)', marginTop: 0 }}>🔍 Filtros de Búsqueda</h3>
         <select value={operacion} onChange={e => setOperacion(e.target.value)} style={inputStyle}><option value="Alquiler">🏢 Alquiler</option><option value="Compra">🏢 Compra</option></select>
         <select value={tipo} onChange={e => setTipo(e.target.value)} style={inputStyle}><option value="Piso">🏘️ Piso</option><option value="Casa">🏘️ Casa</option></select>
-        <select value={ciudad} onChange={e => setCiudad(e.target.value)} style={inputStyle}>{Object.keys(datos_ubicacion).map(c => <option key={c} value={c}>🌆 {c}</option>)}</select>
-        <select value={zona} onChange={e => setZona(e.target.value)} style={inputStyle}>{datos_ubicacion[ciudad].map(z => <option key={z} value={z}>📍 {z}</option>)}</select>
+        
+        {/* 👇 AQUÍ USAMOS LOS DATOS DINÁMICOS */}
+        {Object.keys(datosUbicacion).length > 0 ? (
+          <>
+            <select value={ciudad} onChange={e => setCiudad(e.target.value)} style={inputStyle}>
+              {Object.keys(datosUbicacion).map(c => <option key={c} value={c}>🌆 {c}</option>)}
+            </select>
+            <select value={zona} onChange={e => setZona(e.target.value)} style={inputStyle}>
+              {datosUbicacion[ciudad]?.map(z => <option key={z} value={z}>📍 {z}</option>)}
+            </select>
+          </>
+        ) : (
+          <p style={{ fontSize: '0.85rem', color: '#94a3b8' }}>Cargando zonas...</p>
+        )}
+
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <div style={{ flex: 1 }}><label style={labelStyle}>🛏️ Hab.</label><select value={habitaciones} onChange={e => setHabitaciones(Number(e.target.value))} style={inputStyle}>{[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}</select></div>
           <div style={{ flex: 1 }}><label style={labelStyle}>🚿 Baños</label><select value={banos} onChange={e => setBanos(Number(e.target.value))} style={inputStyle}>{[1,2,3].map(n => <option key={n} value={n}>{n}</option>)}</select></div>
@@ -171,7 +209,7 @@ function Asistente({ usuario, chatActivoId, setChatActivoId }) {
         <h4 style={{ color: 'var(--color-primary)', margin: 0 }}>⚙️ Configuración IA</h4>
         <select value={modeloIA} onChange={e => setModeloIA(e.target.value)} style={inputStyle}>
           <option value="Modelo rápido">Modelo rápido (Gemini Flash)</option>
-          <option value="Modelo extenso">Modelo extenso (Gemini Pro)</option>
+          <option value="Modelo extenso">Modelo extenso (Gemma 3 27B)</option>
           <option value="Modelo por defecto">Modelo por defecto (Local)</option>
           <option value="✨ Asistente Experto (Gemini FC)">✨ Experto (Gemini FC)</option>
         </select>

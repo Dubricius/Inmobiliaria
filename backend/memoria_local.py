@@ -134,7 +134,16 @@ def api_enviar_chat(req: PeticionChat):
         inmuebles = rag.buscar_semantica(req.mensaje, n_results=3)
         if inmuebles:
             inm_texto = "\n".join([f"- {i['metadata']['tipo_inmueble']} en {i['metadata']['ubicacion']}: {i['metadata']['precio']}€ | Contacto: {i['metadata']['contacto']}" for i in inmuebles])
-            prompt = f"El usuario busca inmuebles. Ofrécele estos:\n{inm_texto}\nSé amable."
+            
+            prompt = f"""El usuario ha dicho: "{req.mensaje}"
+                        La base de datos ha devuelto estas posibles coincidencias:
+                        {inm_texto}
+
+                        TU TAREA:
+                        1. Revisa si los inmuebles devueltos coinciden DE VERDAD con la ciudad, zona o características que pide el usuario.
+                        2. Si el usuario pide una ciudad específica (ej. Melilla) y en la lista hay inmuebles de otras ciudades (ej. Madrid, Sevilla), DESCÁRTALOS y NO se los menciones.
+                        3. Muestra únicamente los inmuebles que superen tu filtro. Sé amable y conversacional.
+                        """
     
     try:
         if "FC" in req.modelo:
@@ -143,7 +152,7 @@ def api_enviar_chat(req: PeticionChat):
             llm = OllamaLLM(model="llama3.2:1b", temperature=0.1)
             respuesta_texto = llm.invoke(prompt)
         else:
-            modelo_name = "gemini-2.5-pro" if "extenso" in req.modelo else "gemini-2.5-flash"
+            modelo_name = "gemma-3-27b-it" if "extenso" in req.modelo else "gemini-2.5-flash"
             modelo_gemini = genai.GenerativeModel(modelo_name)
             respuesta_texto = modelo_gemini.generate_content(prompt).text
     except Exception as e:

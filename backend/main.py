@@ -119,7 +119,7 @@ def chat_asistente(req: ChatRequest):
             modelo = genai.GenerativeModel("gemini-2.5-flash")
             respuesta = modelo.generate_content(prompt).text
         elif req.modelo == "Modelo extenso":
-            modelo = genai.GenerativeModel("gemini-1.5-pro")
+            modelo = genai.GenerativeModel("gemma-3-27b-it")
             respuesta = modelo.generate_content(prompt).text
         else:
             llm = OllamaLLM(model="llama3.2:1b", temperature=0.1)
@@ -145,7 +145,7 @@ def buscar_inmuebles(req: BuscarRequest):
             modelo = genai.GenerativeModel("gemini-2.5-flash")
             respuesta = modelo.generate_content(prompt).text
         elif req.modelo == "Modelo extenso":
-            modelo = genai.GenerativeModel("gemini-1.5-pro")
+            modelo = genai.GenerativeModel("gemma-3-27b-it")
             respuesta = modelo.generate_content(prompt).text
         elif req.modelo == "✨ Asistente Experto (OpenAI FC)":
             # Aquí llamamos a la lógica de Function Calling que montamos
@@ -160,6 +160,28 @@ def buscar_inmuebles(req: BuscarRequest):
         return {"respuesta": respuesta}
     except Exception as e:
         return {"respuesta": f"❌ Error IA: {str(e)}"}
+
+# 📍 NUEVO: Endpoint para obtener ciudades y zonas dinámicamente desde ChromaDB
+@app.get("/api/ubicaciones")
+def obtener_ubicaciones():
+    todos_inmuebles = inmuebles_rag.obtener_todos()
+    ubicaciones = {}
+    
+    for inm in todos_inmuebles:
+        meta = inm.get("metadata", {})
+        ciudad = meta.get("ciudad")
+        zona = meta.get("zona")
+        
+        if ciudad and zona:
+            if ciudad not in ubicaciones:
+                ubicaciones[ciudad] = set()
+            ubicaciones[ciudad].add(zona)
+            
+    # Convertir los sets a listas ordenadas para enviarlos por JSON
+    for ciudad in ubicaciones:
+        ubicaciones[ciudad] = sorted(list(ubicaciones[ciudad]))
+        
+    return {"exito": True, "datos": ubicaciones}
 
 # 📬 NUEVO: Endpoint para el Buzón de Notificaciones
 @app.get("/api/buzon/{telefono}")
@@ -228,7 +250,7 @@ def instanciar_modelo(nombre_modelo: str):
         return OllamaLLM(model="llama3.2:1b", temperature=0.1), True
     elif nombre_modelo == "Modelo extenso":
         # Usamos gemini-pro para las tareas largas de PDF
-        return genai.GenerativeModel("gemini-1.5-pro"), False 
+        return genai.GenerativeModel("gemma-3-27b-it"), False 
     else:
         return genai.GenerativeModel("gemini-2.5-flash"), False
 
