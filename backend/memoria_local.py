@@ -10,17 +10,14 @@ import gemini_fc as fc
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-# ✅ Configuración del cliente de Google Gemini
+# Configuración del cliente de Google Gemini
 genai.configure(api_key=config("GEMINI_API_KEY"))
 
 router = APIRouter()
 HISTORIALES_DIR = "historiales_usuarios"
 rag = InmueblesRAG()
 
-# ==========================================
 # LÓGICA PURA DE IA Y RAG 
-# ==========================================
-
 def modelo_local(modelo="llama3.2:1b"):
     return OllamaLLM(model=modelo, temperature=0.1)
 
@@ -41,10 +38,7 @@ def clasificar_consulta(user_input: str, historial: list) -> dict:
         return {'tipo': 'pregunta_zona', 'requiere_rag': False}
     return {'tipo': 'pregunta_general', 'requiere_rag': False}
 
-# ==========================================
 # GESTIÓN DE ARCHIVOS JSON (HISTORIAL)
-# ==========================================
-
 def get_chats_file(telefono: str) -> str:
     if not os.path.exists(HISTORIALES_DIR):
         os.makedirs(HISTORIALES_DIR)
@@ -62,15 +56,11 @@ def guardar_historial(telefono: str, datos: dict):
     with open(ruta, "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False, indent=2)
 
-# ==========================================
 # RUTAS API BÁSICAS DE HISTORIAL
-# ==========================================
-
 @router.get("/api/historial/{telefono}")
 def obtener_chats(telefono: str):
     return leer_historial(telefono)
 
-# ✨ LA CLAVE: El clon exacto de tu función de Streamlit
 @router.post("/api/historial/{telefono}/nuevo")
 def api_crear_nuevo_chat(telefono: str):
     historial = leer_historial(telefono)
@@ -102,10 +92,7 @@ def borrar_chat(telefono: str, chat_id: str):
     raise HTTPException(status_code=404, detail="Chat no encontrado")
 
 
-# ==========================================
 # RUTAS API DE CONVERSACIÓN Y BÚSQUEDA
-# ==========================================
-
 class PeticionChat(BaseModel):
     telefono: str
     chat_id: str | None = None

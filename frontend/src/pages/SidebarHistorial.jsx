@@ -20,7 +20,7 @@ export default function SidebarHistorial({ usuario, chatActivoId, setChatActivoI
     if (usuario?.telefono) cargarHistorial();
   }, [usuario, chatActivoId]);
 
-  // ✨ LA MAGIA OCURRE AQUÍ: Llamamos a Python para que él cree el chat
+  // Llamamos a Python para que él cree el chat
   const handleNuevoChat = async () => {
     try {
       const res = await axios.post(`http://127.0.0.1:8000/api/historial/${usuario.telefono}/nuevo`);

@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 
-// ── AQUÍ GUARDAMOS EL TEXTO DEL SCRIPT (message.txt) ──
 const codigoCrewAI = `from crewai import Agent, Task, Crew, Process, LLM
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
@@ -85,7 +84,7 @@ function Agentes({ usuario, chatAbierto, setChatAbierto }) {
   const [resultadoIA, setResultadoIA] = useState('');
   const [objetivoOferta, setObjetivoOferta] = useState('');
 
-  // 1. Conectar con propietario (si no venimos del buzón)
+  // 1. Conectar con propietario
   const handleConectar = async (e) => {
     e.preventDefault();
     setError('');
@@ -101,7 +100,7 @@ function Agentes({ usuario, chatAbierto, setChatAbierto }) {
     }
   };
 
-  // 2. Cargar mensajes en tiempo real (Polling)
+  // 2. Cargar mensajes en tiempo real
   useEffect(() => {
     if (!chatAbierto) return;
     
@@ -117,7 +116,6 @@ function Agentes({ usuario, chatAbierto, setChatAbierto }) {
     return () => clearInterval(intervalo);
   }, [chatAbierto]);
 
-  // ── SOLUCIÓN: Auto-scroll corregido para no arrastrar la página entera ──
   useEffect(() => { 
     if (mensajes.length > 0) {
       chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); 
@@ -129,7 +127,7 @@ function Agentes({ usuario, chatAbierto, setChatAbierto }) {
     e.preventDefault();
     if (!nuevoMensaje.trim()) return;
     const msgTemp = nuevoMensaje;
-    setNuevoMensaje(''); // Limpiar input
+    setNuevoMensaje('');
     try {
       await axios.post('http://127.0.0.1:8000/api/chat-propietario/enviar', {
         mi_tel: chatAbierto.mi_tel, otro_tel: chatAbierto.otro_tel, texto: msgTemp
@@ -164,7 +162,7 @@ function Agentes({ usuario, chatAbierto, setChatAbierto }) {
     setCargandoIA(false);
   };
 
-  // ── FUNCIÓN: Descargar script Python ──
+  // ── Descargar script Python ──
   const handleDescargarCodigo = () => {
     // 1. Creamos un "archivo" en la memoria del navegador con el texto
     const blob = new Blob([codigoCrewAI], { type: 'text/plain;charset=utf-8' });
@@ -173,7 +171,7 @@ function Agentes({ usuario, chatAbierto, setChatAbierto }) {
     // 3. Creamos un elemento <a> invisible
     const enlace = document.createElement('a');
     enlace.href = url;
-    enlace.download = 'script_agentes_trato.py'; // Nombre del archivo a descargar
+    enlace.download = 'script_agentes_trato.py';
     // 4. Simulamos el clic y limpiamos
     document.body.appendChild(enlace);
     enlace.click();
@@ -266,7 +264,7 @@ function Agentes({ usuario, chatAbierto, setChatAbierto }) {
             </div>
           )}
 
-          {/* ── AQUÍ ESTÁ EL NUEVO BOTÓN DE DESCARGA ── */}
+          {/* ── BOTÓN DE DESCARGA ── */}
           {tabActiva === 'jerarquia' && (
             <div>
               <h3 style={{ color: 'var(--color-primary)', marginTop: 0 }}>Cierre de Trato (Jerárquico)</h3>

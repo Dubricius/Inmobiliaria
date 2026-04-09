@@ -2,7 +2,7 @@
 venv/
 env/
 
-# Claves y secretos (¡MUY IMPORTANTE!)
+# API KEYS
 .env
 
 # Archivos temporales de Python

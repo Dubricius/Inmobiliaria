@@ -46,7 +46,6 @@ class InmueblesRAG:
         query_text = f"{tipo_vivienda} en {zona} para {tipo_operacion}"
         
         # Construir filtros WHERE con operadores lógicos
-        # CORRECCIÓN: Separar $gte y $lte en condiciones independientes
         where_filter = {
             "$and": [
                 {"tipo_operacion": tipo_operacion},

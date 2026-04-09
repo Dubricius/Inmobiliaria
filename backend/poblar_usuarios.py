@@ -3,7 +3,7 @@ from chromadb_usuarios import UsuariosRAG
 # Inicializar RAG de usuarios
 usuarios_rag = UsuariosRAG()
 
-# Usuarios iniciales adaptados con email, contraseña y nombre_usuario (nombre)
+# Usuarios iniciales adaptados con email, contraseña y nombre_usuario
 usuarios_iniciales = [
     {"nombre": "carlos_m", "telefono": "612345001", "email": "carlos@mail.com", "password": "123"},
     {"nombre": "ana_lopez", "telefono": "623456002", "email": "ana@mail.com", "password": "123"},

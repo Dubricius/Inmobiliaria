@@ -150,7 +150,7 @@ def buscar_inmuebles(req: BuscarRequest):
         elif req.modelo == "✨ Asistente Experto (OpenAI FC)":
             # Aquí llamamos a la lógica de Function Calling que montamos
             respuesta_obj = fc.client.chat.completions.create(
-                model="gpt-3.5-turbo", # (O Gemini FC según lo que dejaras al final)
+                model="gpt-3.5-turbo",
                 messages=[{"role": "system", "content": "Eres un asesor experto."}, {"role": "user", "content": prompt}]
             )
             respuesta = respuesta_obj.choices[0].message.content
@@ -161,7 +161,7 @@ def buscar_inmuebles(req: BuscarRequest):
     except Exception as e:
         return {"respuesta": f"❌ Error IA: {str(e)}"}
 
-# 📍 NUEVO: Endpoint para obtener ciudades y zonas dinámicamente desde ChromaDB
+# Endpoint para obtener ciudades y zonas dinámicamente desde ChromaDB
 @app.get("/api/ubicaciones")
 def obtener_ubicaciones():
     todos_inmuebles = inmuebles_rag.obtener_todos()
@@ -183,7 +183,7 @@ def obtener_ubicaciones():
         
     return {"exito": True, "datos": ubicaciones}
 
-# 📬 NUEVO: Endpoint para el Buzón de Notificaciones
+# Endpoint para el Buzón de Notificaciones
 @app.get("/api/buzon/{telefono}")
 def obtener_buzon(telefono: str):
     todos_inmuebles = inmuebles_rag.obtener_todos()
@@ -249,7 +249,6 @@ def instanciar_modelo(nombre_modelo: str):
     if nombre_modelo == "Modelo por defecto":
         return OllamaLLM(model="llama3.2:1b", temperature=0.1), True
     elif nombre_modelo == "Modelo extenso":
-        # Usamos gemini-pro para las tareas largas de PDF
         return genai.GenerativeModel("gemma-3-27b-it"), False 
     else:
         return genai.GenerativeModel("gemini-2.5-flash"), False

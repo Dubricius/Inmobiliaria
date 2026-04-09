@@ -9,9 +9,7 @@ genai.configure(api_key=config("GEMINI_API_KEY"))
 
 ARCHIVO_ALERTAS = "alertas_inmuebles.json"
 
-# ==========================================
 # 1. FUNCIÓN MATEMÁTICA BASE
-# ==========================================
 def calcular_hipoteca_base(precio_total: float, entrada: float, anios: int, interes_anual: float) -> str:
     capital_pendiente = precio_total - entrada
     if capital_pendiente <= 0:
@@ -27,9 +25,7 @@ def calcular_hipoteca_base(precio_total: float, entrada: float, anios: int, inte
         
     return f"Para un préstamo de {capital_pendiente}€ a {anios} años al {interes_anual}%, la cuota es de {round(cuota, 2)}€."
 
-# ==========================================
 # 2. EJECUCIÓN Y FLUJO DE COMUNICACIÓN
-# ==========================================
 def procesar_mensaje_fc(mensaje_usuario: str, historial_previo: list, email_usuario: str) -> str:
     
     # --- Definimos las herramientas de Gemini ---
@@ -80,9 +76,7 @@ def procesar_mensaje_fc(mensaje_usuario: str, historial_previo: list, email_usua
         """
         return calcular_hipoteca_base(precio_total, entrada, anios, interes_anual)
 
-    # ------------------------------------------------------------------
-
-    # 1. Formatear historial al estilo Gemini (solo admite 'user' y 'model')
+    # 1. Formatear historial al estilo Gemini
     mensajes_gemini = []
     for msg in historial_previo[-4:]:
         role = "user" if msg.type == "human" else "model"
@@ -98,7 +92,7 @@ def procesar_mensaje_fc(mensaje_usuario: str, historial_previo: list, email_usua
     # 3. Iniciar chat activando la Magia: "Auto Function Calling"
     chat = modelo.start_chat(
         history=mensajes_gemini, 
-        enable_automatic_function_calling=True # ¡Gemini ejecutará Python por nosotros!
+        enable_automatic_function_calling=True
     )
 
     try:

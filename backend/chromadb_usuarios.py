@@ -50,7 +50,7 @@ class UsuariosRAG:
             
             # Metadatos estructurados
             metadata = {
-                "nombre": username, # Mantenemos la key 'nombre' para compatibilidad con main.py
+                "nombre": username,
                 "telefono": telefono,
                 "email": email,
                 "password": password_hash

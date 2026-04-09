@@ -23,7 +23,7 @@ function Asistente({ usuario, chatActivoId, setChatActivoId }) {
   const [precioMax, setPrecioMax] = useState(1250);
   const [modeloIA, setModeloIA] = useState('Modelo rápido'); 
 
-  // 🔄 1. Cargar las ubicaciones dinámicamente desde el backend
+  // 1. Cargar las ubicaciones dinámicamente desde el backend
   useEffect(() => {
     const fetchUbicaciones = async () => {
       try {
@@ -46,7 +46,7 @@ function Asistente({ usuario, chatActivoId, setChatActivoId }) {
 
   useEffect(() => { chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [historial]);
   
-  // 🔄 2. Actualizar zona cuando cambia la ciudad
+  // 2. Actualizar zona cuando cambia la ciudad
   useEffect(() => { 
     if (ciudad && datosUbicacion[ciudad]) {
       setZona(datosUbicacion[ciudad][0]); 
@@ -183,7 +183,7 @@ function Asistente({ usuario, chatActivoId, setChatActivoId }) {
         <select value={operacion} onChange={e => setOperacion(e.target.value)} style={inputStyle}><option value="Alquiler">🏢 Alquiler</option><option value="Compra">🏢 Compra</option></select>
         <select value={tipo} onChange={e => setTipo(e.target.value)} style={inputStyle}><option value="Piso">🏘️ Piso</option><option value="Casa">🏘️ Casa</option></select>
         
-        {/* 👇 AQUÍ USAMOS LOS DATOS DINÁMICOS */}
+        {/* DATOS DINÁMICOS */}
         {Object.keys(datosUbicacion).length > 0 ? (
           <>
             <select value={ciudad} onChange={e => setCiudad(e.target.value)} style={inputStyle}>

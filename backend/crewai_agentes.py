@@ -4,7 +4,7 @@ from decouple import config
 from chromadb_inmuebles import InmueblesRAG
 from chromadb_usuarios import UsuariosRAG
 
-# ── LLM y bases de datos ────────────────────────────────────────
+# ── LLM y bases de datos ──
 llm = LLM(
     model="gemini/gemini-2.5-flash",
     api_key=config("GEMINI_API_KEY"),
@@ -21,9 +21,7 @@ def obtener_inmueble_de_propietario(telefono: str):
             return r["metadata"]
     return None
 
-# ══════════════════════════════════════════════════════════════
 #  FLUJO SECUENCIAL 1 – Formalizar mensaje (3 agentes)
-# ══════════════════════════════════════════════════════════════
 def flujo_formalizar(mensaje_informal: str, inmueble: dict) -> str:
     contextualizador = Agent(
         role="Contextualizador inmobiliario",
@@ -69,9 +67,7 @@ def flujo_formalizar(mensaje_informal: str, inmueble: dict) -> str:
     )
     return str(crew.kickoff())
 
-# ══════════════════════════════════════════════════════════════
 #  FLUJO SECUENCIAL 2 – Proponer oferta formal (3 agentes)
-# ══════════════════════════════════════════════════════════════
 def flujo_proponer_oferta(historial: list, inmueble: dict, objetivo: str) -> str:
     hilo = "\n".join([f"{m['remitente']} ({m['hora']}): {m['texto']}" for m in historial])
 

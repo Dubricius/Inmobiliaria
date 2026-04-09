@@ -173,7 +173,7 @@ for inmueble in inmuebles:
         "contacto": inmueble["contacto"]
     })
 
-# Limpiar colección si existe (para re-ejecutar el script)
+# Limpiar colección si existe
 try:
     coleccion_inmuebles.delete(ids=ids)
 except:
