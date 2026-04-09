@@ -117,8 +117,12 @@ function Agentes({ usuario, chatAbierto, setChatAbierto }) {
     return () => clearInterval(intervalo);
   }, [chatAbierto]);
 
-  // Auto-scroll
-  useEffect(() => { chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [mensajes]);
+  // ── SOLUCIÓN: Auto-scroll corregido para no arrastrar la página entera ──
+  useEffect(() => { 
+    if (mensajes.length > 0) {
+      chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); 
+    }
+  }, [mensajes]);
 
   // 3. Enviar mensaje manual
   const handleEnviarChat = async (e) => {
@@ -160,7 +164,7 @@ function Agentes({ usuario, chatAbierto, setChatAbierto }) {
     setCargandoIA(false);
   };
 
-  // ── NUEVA FUNCIÓN: Descargar script Python ──
+  // ── FUNCIÓN: Descargar script Python ──
   const handleDescargarCodigo = () => {
     // 1. Creamos un "archivo" en la memoria del navegador con el texto
     const blob = new Blob([codigoCrewAI], { type: 'text/plain;charset=utf-8' });

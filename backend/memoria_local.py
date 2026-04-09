@@ -75,7 +75,7 @@ def obtener_chats(telefono: str):
 def api_crear_nuevo_chat(telefono: str):
     historial = leer_historial(telefono)
     
-    # Genera el ID y la fecha exactamente igual que en tu Streamlit
+    # Genera el ID y la fecha
     chat_id = datetime.now().strftime("%Y%m%d_%H%M%S")
     titulo = f"Chat {len(historial) + 1}"
     fecha_str = datetime.now().strftime("%d/%m/%Y %H:%M")

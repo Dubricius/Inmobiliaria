@@ -15,6 +15,7 @@ import mensajes_negociacion as mn
 import crewai_agentes as ca
 
 from fastapi import File, UploadFile
+import memoria_local
 import pdf_API as pdf_api
 
 app = FastAPI(title="API HogarFeliz")
@@ -26,6 +27,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(memoria_local.router)
 
 usuarios_rag = UsuariosRAG()
 inmuebles_rag = InmueblesRAG()
