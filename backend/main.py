@@ -38,6 +38,12 @@ class LoginRequest(BaseModel):
     username: str
     password: str
 
+class RegisterRequest(BaseModel):
+    username: str
+    telefono: str
+    email: str
+    password: str
+
 class ChatRequest(BaseModel):
     mensaje: str
     historial: list
@@ -91,6 +97,11 @@ def get_config():
 @app.post("/api/login")
 def login(req: LoginRequest):
     resultado = usuarios_rag.autenticar(req.username, req.password)
+    return {"exito": resultado['exito'], "usuario": resultado.get('usuario'), "mensaje": resultado.get('mensaje')}
+
+@app.post("/api/register")
+def register(req: RegisterRequest):
+    resultado = usuarios_rag.registrar_usuario(req.username, req.telefono, req.email, req.password)
     return {"exito": resultado['exito'], "usuario": resultado.get('usuario'), "mensaje": resultado.get('mensaje')}
 
 @app.post("/api/chat")
