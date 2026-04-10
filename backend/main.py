@@ -10,7 +10,6 @@ from langchain_ollama import OllamaLLM
 
 from chromadb_usuarios import UsuariosRAG
 from chromadb_inmuebles import InmueblesRAG
-import gemini_fc as fc
 import mensajes_negociacion as mn
 import crewai_agentes as ca
 
@@ -34,6 +33,7 @@ usuarios_rag = UsuariosRAG()
 inmuebles_rag = InmueblesRAG()
 genai.configure(api_key=config("GEMINI_API_KEY"))
 
+# ── MODELOS DE DATOS (PYDANTIC) ──
 class LoginRequest(BaseModel):
     username: str
     password: str
@@ -43,24 +43,6 @@ class RegisterRequest(BaseModel):
     telefono: str
     email: str
     password: str
-
-class ChatRequest(BaseModel):
-    mensaje: str
-    historial: list
-    modelo: str
-    email: str
-
-class BuscarRequest(BaseModel):
-    operacion: str
-    tipo: str
-    zona: str
-    habitaciones: int
-    banos: int
-    metrosMin: int
-    metrosMax: int
-    precioMin: int
-    precioMax: int
-    modelo: str
 
 class EnviarMensajeReq(BaseModel):
     mi_tel: str
@@ -90,6 +72,7 @@ class PdfCompararReq(BaseModel):
     texto_b: str
     modelo: str
 
+# ── RUTAS PRINCIPALES Y DE USUARIOS ──
 @app.get("/api/config")
 def get_config():
     return {"bot_name": "Capitán Inmobiliario", "primary_color": "#546B41", "secondary_color": "#99AD7A"}
@@ -104,75 +87,6 @@ def register(req: RegisterRequest):
     resultado = usuarios_rag.registrar_usuario(req.username, req.telefono, req.email, req.password)
     return {"exito": resultado['exito'], "usuario": resultado.get('usuario'), "mensaje": resultado.get('mensaje')}
 
-@app.post("/api/chat")
-def chat_asistente(req: ChatRequest):
-    if req.modelo == "✨ Asistente Experto (OpenAI FC)":
-        class MockMsg:
-            def __init__(self, role, content):
-                self.type = "human" if role == "user" else "ai"
-                self.content = content
-        historial_mock = [MockMsg(m["role"], m["content"]) for m in req.historial]
-        try:
-            respuesta = fc.procesar_mensaje_fc(req.mensaje, historial_mock, req.email)
-            return {"respuesta": respuesta}
-        except Exception as e:
-            return {"respuesta": f"❌ Error API OpenAI: {str(e)}"}
-
-    inmuebles = inmuebles_rag.buscar_semantica(req.mensaje, n_results=3)
-    contexto = ""
-    if inmuebles:
-        contexto = "📋 INMUEBLES ENCONTRADOS EN BASE DE DATOS:\n" + "\n".join([inmuebles_rag.formatear_resultado(i) for i in inmuebles])
-    
-    prompt = f"Eres el Capitán Inmobiliario, un asesor experto.\nMensaje del usuario: {req.mensaje}\n{contexto}\nInstrucciones: Si hay inmuebles encontrados, preséntalos de forma amigable (incluyendo el contacto). Si es una pregunta general, responde con amabilidad."
-
-    try:
-        if req.modelo == "Modelo rápido":
-            modelo = genai.GenerativeModel("gemini-2.5-flash")
-            respuesta = modelo.generate_content(prompt).text
-        elif req.modelo == "Modelo extenso":
-            modelo = genai.GenerativeModel("gemma-3-27b-it")
-            respuesta = modelo.generate_content(prompt).text
-        else:
-            llm = OllamaLLM(model="llama3.2:1b", temperature=0.1)
-            respuesta = llm.invoke(prompt)
-        return {"respuesta": respuesta}
-    except Exception as e:
-        return {"respuesta": f"❌ Error IA: {str(e)}"}
-
-@app.post("/api/buscar")
-def buscar_inmuebles(req: BuscarRequest):
-    inmuebles = inmuebles_rag.buscar_con_filtros(
-        tipo_operacion=req.operacion, tipo_vivienda=req.tipo, zona=req.zona,
-        habitaciones=req.habitaciones, banios=req.banos, metros_min=req.metrosMin, 
-        metros_max=req.metrosMax, precio_min=req.precioMin, precio_max=req.precioMax
-    )
-    if not inmuebles:
-        return {"respuesta": "No he encontrado ningún inmueble con esos filtros exactos. ¿Podrías ampliar la búsqueda?"}
-        
-    contexto = "\n".join([inmuebles_rag.formatear_resultado(i) for i in inmuebles])
-    prompt = f"He encontrado {len(inmuebles)} inmuebles:\n{contexto}\nResume estas opciones de forma atractiva."
-    try:
-        if req.modelo == "Modelo rápido":
-            modelo = genai.GenerativeModel("gemini-2.5-flash")
-            respuesta = modelo.generate_content(prompt).text
-        elif req.modelo == "Modelo extenso":
-            modelo = genai.GenerativeModel("gemma-3-27b-it")
-            respuesta = modelo.generate_content(prompt).text
-        elif req.modelo == "✨ Asistente Experto (OpenAI FC)":
-            # Aquí llamamos a la lógica de Function Calling que montamos
-            respuesta_obj = fc.client.chat.completions.create(
-                model="gpt-3.5-turbo",
-                messages=[{"role": "system", "content": "Eres un asesor experto."}, {"role": "user", "content": prompt}]
-            )
-            respuesta = respuesta_obj.choices[0].message.content
-        else:
-            llm = OllamaLLM(model="llama3.2:1b", temperature=0.1)
-            respuesta = llm.invoke(prompt)
-        return {"respuesta": respuesta}
-    except Exception as e:
-        return {"respuesta": f"❌ Error IA: {str(e)}"}
-
-# Endpoint para obtener ciudades y zonas dinámicamente desde ChromaDB
 @app.get("/api/ubicaciones")
 def obtener_ubicaciones():
     todos_inmuebles = inmuebles_rag.obtener_todos()
@@ -188,17 +102,14 @@ def obtener_ubicaciones():
                 ubicaciones[ciudad] = set()
             ubicaciones[ciudad].add(zona)
             
-    # Convertir los sets a listas ordenadas para enviarlos por JSON
     for ciudad in ubicaciones:
         ubicaciones[ciudad] = sorted(list(ubicaciones[ciudad]))
         
     return {"exito": True, "datos": ubicaciones}
 
-# Endpoint para el Buzón de Notificaciones
 @app.get("/api/buzon/{telefono}")
 def obtener_buzon(telefono: str):
     todos_inmuebles = inmuebles_rag.obtener_todos()
-    # Comprobar si el usuario tiene algún inmueble publicado
     tengo_inmueble = any(telefono in str(r["metadata"].get("contacto", "")) for r in todos_inmuebles)
     
     if not tengo_inmueble:
@@ -216,10 +127,7 @@ def obtener_buzon(telefono: str):
         "inmueble": inmueble_prop
     }
 
-if __name__ == "__main__":
-    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
-    # ── ENDPOINTS DE MENSAJERÍA Y AGENTES ──
-
+# ── ENDPOINTS DE MENSAJERÍA Y AGENTES ──
 @app.get("/api/chat-propietario/inmueble/{telefono}")
 def obtener_inmueble(telefono: str):
     inmueble = ca.obtener_inmueble_de_propietario(telefono)
@@ -229,7 +137,7 @@ def obtener_inmueble(telefono: str):
 
 @app.get("/api/chat-propietario/mensajes/{mi_tel}/{otro_tel}")
 def obtener_mensajes(mi_tel: str, otro_tel: str):
-    mn.marcar_como_leidos(mi_tel, otro_tel, mi_tel) # Los marcamos como leídos
+    mn.marcar_como_leidos(mi_tel, otro_tel, mi_tel) 
     return mn.obtener_historial(mi_tel, otro_tel)
 
 @app.post("/api/chat-propietario/enviar")
@@ -254,9 +162,7 @@ def proponer_oferta(req: OfertaReq):
         return {"exito": False, "error": str(e)}
 
 # ── ENDPOINTS DE ANÁLISIS DE PDF ──
-
 def instanciar_modelo(nombre_modelo: str):
-    """Devuelve la instancia del LLM y un booleano indicando si es local"""
     if nombre_modelo == "Modelo por defecto":
         return OllamaLLM(model="llama3.2:1b", temperature=0.1), True
     elif nombre_modelo == "Modelo extenso":
@@ -296,3 +202,7 @@ def comparar_pdf(req: PdfCompararReq):
     modelo_inst, es_local = instanciar_modelo(req.modelo)
     resultado = pdf_api.comparar_pdfs_texto(req.texto_a, req.texto_b, modelo_inst, es_local)
     return {"exito": True, "resultado": resultado}
+
+# ── ARRANQUE DEL SERVIDOR ──
+if __name__ == "__main__":
+    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
