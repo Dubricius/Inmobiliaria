@@ -1,0 +1,13 @@
+[
+    {
+        "id_alerta": "20260416_202542",
+        "email": "carlos@mail.com",
+        "criterios": {
+            "tipo_operacion": "Alquiler",
+            "tipo_inmueble": "Piso",
+            "zona": "Valencia - Campanar",
+            "precio_maximo": 800.0
+        },
+        "activa": true
+    }
+]

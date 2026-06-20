@@ -1,0 +1,20 @@
+[
+  {
+    "remitente": "612345001",
+    "texto": "Hola\n",
+    "hora": "20:28",
+    "timestamp": "2026-04-16T20:28:11.884906",
+    "leido_por": [
+      "612345001"
+    ]
+  },
+  {
+    "remitente": "612345001",
+    "texto": "Estimado propietario, con gran interés en su propiedad, le presentamos una oferta formal de compra por 360.927€. Esta propuesta contempla una ligera adaptación del precio y la inclusión de los gastos de comunidad para los primeros tres meses. Esperamos que esta base sea de su agrado y nos permita iniciar una fructífera negociación. Quedamos a la espera de su respuesta.",
+    "hora": "20:31",
+    "timestamp": "2026-04-16T20:31:17.137873",
+    "leido_por": [
+      "612345001"
+    ]
+  }
+]
